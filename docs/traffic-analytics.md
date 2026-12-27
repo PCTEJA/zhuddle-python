@@ -11,7 +11,7 @@ ZHUDDLE supports Cloudflare Web Analytics on the homepage and all seven chapter 
 5. Redeploy. Astro embeds the token at build time; changing an environment variable without rebuilding does not activate tracking.
 6. Visit the live site, navigate to a chapter guide, and wait a few minutes. Open **Cloudflare > Web Analytics > zhuddle.com** to inspect visits, page views, referrers, countries, devices, browsers, and performance.
 
-No DNS or hosting migration is needed for Web Analytics. If you later enable Cloudflare automatic beacon injection, remove this environment variable and rebuild, or select manual JS snippet installation in Cloudflare. Use one installation method to avoid duplicate tracking.
+No DNS or hosting migration is needed for Web Analytics. Use manual snippet installation with the build variable above. For Cloudflare automatic injection instead, remove the token variable, set `PUBLIC_CLOUDFLARE_AUTO_INJECT=true` to allow the beacon in the course security policy, and rebuild. Exclude /github-export/ from any hosting-level script injection.
 
 The integration is disabled during development and when the token is absent. Keep the variable out of preview environments to avoid counting preview visits. A malformed nonempty production token fails the build with an actionable error. The deferred script does not block the learning interface.
 

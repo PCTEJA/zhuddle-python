@@ -94,8 +94,10 @@ A 10-second introduction to the world of ZHUDDLE.
 ## Good to know before you begin
 
 - **No Python installation needed.** Python loads on your first code run, which needs an internet connection.
-- **Your progress stays in this browser.** Answers and learner details are stored in localStorage, with no student database or cross-device sync. Clearing site data removes saved progress, so export work you want to keep.
-- **A local learner profile.** The current course asks for a name and UNT ID for personalized downloads; these remain on your device.
+- **Your progress is saved in this browser.** Answers and learner details are stored in localStorage, with no student database or cross-device sync. Clearing site data removes saved progress, so export work you want to keep.
+- **Automatic code help** is on by default and sends failed code, errors and check details to the assistant endpoint. Guide questions include the chapter and up to six prior messages, even when automatic code help is off. The endpoint forwards these requests to Groq when configured.
+- **GitHub export is optional.** Confirming the save in a separate tab uploads chapter prompts, supplied practice materials and answers to your account as a secret gist. Anyone with the link can view it. The assistant and portfolio export omit profile fields and reflection. Keep personal information and tokens out of code and questions.
+- **A local learner profile.** The current course asks for a name and UNT ID for personalized downloads; these remain on your device and are never included in a GitHub export.
 - **Practice at your pace.** Keyboard navigation, a responsive layout, reduced-motion support, and a persistent motion toggle are built in.
 - **Certificates celebrate practice.** Scores are local practice results pending instructor review. Certificates are not official UNT credentials.
 
@@ -126,6 +128,7 @@ Open **http://localhost:4321**. Lessons and Python checks work without API keys.
 | `pnpm exec playwright install chromium` | Install the browser used by the test suite |
 | `pnpm test` | Run browser tests; Pyodide checks need internet access |
 | `pnpm test:grader` | Run local grading checks; requires Python |
+| `pnpm test:github` | Run GitHub Gist export checks |
 | `pnpm curriculum:build` | Regenerate chapter banks and notebooks; requires Python |
 
 ### Built with
@@ -148,6 +151,8 @@ Astro delivers the static page, React powers the learning workspace, and Pyodide
 Netlify and Vercel configurations include `/api/assistant`. Deploy the project with its functions and set `GROQ_API_KEY` in the host's server environment. Uploading only `dist/` provides the lessons and built-in guidance, but cannot connect Groq.
 
 </details>
+
+**GitHub integration:** Learners can save a chapter notebook to their own GitHub account as a secret gist through the GitHub REST API. See [GitHub integration](docs/github-integration.md) for how it works and how tokens are handled. GitHub integration support: [pcteja2000@gmail.com](mailto:pcteja2000@gmail.com). Never include a personal access token, student ID, or secret gist link in a public issue.
 
 **Go deeper:** [Developer guide](docs/development.md) · [Performance & SEO notes](design/performance-seo-report.md) · [Video publishing guide](docs/video.md)
 

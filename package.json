@@ -10,7 +10,8 @@
     "test": "playwright test",
     "test:grader": "python -m unittest discover -s tests -p test_*.py",
     "test:assistant": "node --test tests/assistant-server.test.mjs",
-    "curriculum:build": "python scripts/build-curriculum.py"
+    "curriculum:build": "python scripts/build-curriculum.py",
+    "test:github": "node --test tests/github-gist.test.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.0.0",

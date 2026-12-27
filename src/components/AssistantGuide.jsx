@@ -8,7 +8,7 @@ const tourSteps = [
   { action: 'chapters', title: 'Choose your next little win', text: 'Pick any of the seven chapters in the course sidebar. On a phone, open this menu to find the chapter selector.' },
   { action: 'mission', title: 'One small mission at a time', text: 'Read the task, then try the helpful little nudge if you need a starting point. Every retry is part of learning.' },
   { action: 'editor', title: 'Try it. Check it. Let it click.', text: 'Write Python and select Run & check. Code Coach marks helpful lines after a failed check. Edit your code and run again.' },
-  { action: 'downloads', title: 'Take your progress with you', text: 'Download your notebook and grade report here. Check all 18 current answers in a chapter to unlock its certificate.' },
+  { action: 'downloads', title: 'Take your progress with you', text: 'Download your notebook and grade report here, or save a portfolio notebook to your GitHub account as a secret gist. Check all 18 current answers in a chapter to unlock its certificate.' },
 ];
 
 export default function AssistantGuide({ chapterId, prepareTarget, ready }) {
@@ -106,7 +106,7 @@ export default function AssistantGuide({ chapterId, prepareTarget, ready }) {
         </div>
       </div>
       <form className="guide-compose" onSubmit={send}><label className="sr-only" htmlFor="guide-question">Ask about Zhuddle</label><input id="guide-question" ref={input} maxLength={800} value={draft} onChange={e => setDraft(e.target.value)} placeholder="How do I…" autoComplete="off" /><button type="submit" disabled={busy || !draft.trim()} aria-label="Send question"><Send size={17} /></button></form>
-      <p className="guide-disclosure">AI by Groq · Questions are sent to Groq. Keep personal details out. AI can make mistakes.</p>
+      <p className="guide-disclosure">Questions, chapter and up to six previous messages go to Groq. Leave out personal details and tokens. AI can make mistakes.</p>
     </section>}
     {tour && <>
       {rect && <div className="guide-spotlight" style={rect} aria-hidden="true" />}
