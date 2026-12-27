@@ -1,0 +1,122 @@
+---
+import '../styles/global.css';
+if (import.meta.env.PROD) {
+  Astro.csp.insertDirective("worker-src 'none'");
+  Astro.csp.insertDirective("connect-src https://api.github.com/gists");
+}
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Save notebook to GitHub Gist | ZHUDDLE</title>
+  </head>
+  <body>
+    <main>
+      <a href="/">ZHUDDLE</a>
+      <h1>Save notebook to GitHub Gist</h1>
+      <p id="waiting" role="status">Open this page from Achievements to load a notebook snapshot.</p>
+      <section hidden>
+        <h2></h2>
+        <p>This snapshot includes prompts, supplied practice materials and answers, including
+          starter code. It excludes profile fields, scores, grading feedback and reflection.
+          Check for personal details and secrets you typed. Later edits in the course won’t change this copy.</p>
+        <details>
+          <summary>Review the notebook before sharing</summary>
+          <pre tabindex="0"></pre>
+        </details>
+        <p>Each save creates a new secret (unlisted) gist on your account.
+          Anyone with the link can view it, including its revision history.</p>
+        <p><a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noreferrer">Create a fine-grained token</a>
+          with a short expiration and only <strong>Account permissions → Gists → Read and write</strong>.
+          Revoke it in GitHub settings after saving.</p>
+        <form autocomplete="off">
+          <label for="github-token">Fine-grained GitHub token</label>
+          <p id="privacy">Sent only to api.github.com. The app clears the field on submit and never stores the token.</p>
+          <input id="github-token" type="password" autocomplete="off" aria-describedby="privacy" required />
+          <button class="primary-button" type="submit">Save notebook to GitHub Gist</button>
+        </form>
+        <p role="alert"></p>
+        <p id="result" role="status"></p>
+        <a id="gist" hidden target="_blank" rel="noreferrer">Open your secret gist</a>
+        <p><a href="https://gist.github.com/mine" target="_blank" rel="noreferrer">Check your GitHub gists</a></p>
+      </section>
+      <p>Support at <a href="mailto:pcteja2000@gmail.com">pcteja2000@gmail.com</a>.
+        Never send tokens, student IDs or secret links to support.</p>
+    </main>
+    <script>
+      import { buildGistPayload, saveNotebookToGist } from '../lib/github-gist.js';
+
+      const input = document.querySelector('input')!;
+      const form = document.querySelector('form')!;
+      const button = document.querySelector('button')!;
+      const waiting = document.querySelector('#waiting')!;
+      const id = location.hash.slice(1);
+      history.replaceState(null, '', location.pathname);
+      window.addEventListener('pagehide', () => { input.value = ''; });
+      if (window.top === window && !window.opener && /^[a-f0-9-]{36}$/.test(id)) {
+        const channel = new BroadcastChannel(id);
+        waiting.textContent = 'Waiting for the notebook from Achievements…';
+        const timeout = setTimeout(() => {
+          channel.close();
+          waiting.textContent = 'Transfer expired. Return to Achievements and open a new snapshot.';
+        }, 30000);
+        channel.onmessage = ({ data }) => {
+          channel.close();
+          clearTimeout(timeout);
+          const { chapter, filename, notebook } = data ?? {};
+          const snapshot = { chapter, filename, notebook };
+          try {
+            buildGistPayload(snapshot);
+          } catch {
+            waiting.textContent = 'Invalid notebook. Return to Achievements and try again.';
+            return;
+          }
+          waiting.remove();
+          document.querySelector('h2')!.textContent = filename;
+          document.querySelector('pre')!.textContent = notebook;
+          document.querySelector('section')!.hidden = false;
+          form.onsubmit = async event => {
+            event.preventDefault();
+            if (button.disabled) return;
+            const token = input.value;
+            input.value = '';
+            input.disabled = button.disabled = true;
+            const error = document.querySelector('[role=alert]')!;
+            const result = document.querySelector('#result')!;
+            error.textContent = '';
+            result.textContent = 'Saving to GitHub…';
+            try {
+              const gist = await saveNotebookToGist({ ...snapshot, token });
+              const link = document.querySelector<HTMLAnchorElement>('#gist')!;
+              link.href = gist.url;
+              link.hidden = false;
+              result.textContent = 'Snapshot saved to GitHub.';
+              form.hidden = true;
+            } catch (reason) {
+              result.textContent = '';
+              error.textContent = reason instanceof Error ? reason.message : 'Check your GitHub gists before saving again.';
+              input.disabled = button.disabled = false;
+            }
+          };
+        };
+        channel.postMessage('ready');
+      }
+    </script>
+  </body>
+</html>
+<style>
+  main { margin: 2rem auto; max-width: 44rem; padding: 0 1.25rem; line-height: 1.55; overflow-wrap: anywhere; }
+  h2 { font-size: 1.15rem; }
+  a, summary { color: #07543b; text-decoration: underline; cursor: pointer; }
+  pre { max-height: 20rem; overflow: auto; background: white; padding: 1rem; }
+  form { padding: 1.25rem; background: white; border-radius: 1rem; }
+  .primary-button { background: #176348; }
+  label { font-weight: 700; }
+  input { display: block; width: 100%; border: 2px solid #536e60; border-radius: .5rem; padding: .7rem; margin-bottom: 1rem; }
+  main :focus-visible { outline: 3px solid #176348; outline-offset: 4px; }
+  [role=alert] { color: #92251e; }
+</style>

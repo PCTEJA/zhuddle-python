@@ -45,6 +45,9 @@ import {
   gradeFor,
   downloadBlob,
   submissionNotebook,
+  portfolioNotebook,
+  notebookFilename,
+  portfolioFilename,
 } from "../lib/progress";
 
 const Editor = lazy(() => import("./Editor"));
@@ -106,6 +109,7 @@ function ChapterApp({ chapter, startAtFirst, selectChapter, resetStudent }) {
   const [aiEnabled, setAiEnabled] = useState(true);
   const [focusLine, setFocusLine] = useState(null);
   const [exporting, setExporting] = useState(false),
+    [exportNotice, setExportNotice] = useState(""),
     [reducedMotion, setReducedMotion] = useState(true);
   const worker = useRef(null),
     preserveUnreadable = useRef(false),
@@ -119,6 +123,11 @@ function ChapterApp({ chapter, startAtFirst, selectChapter, resetStudent }) {
     { score, complete, mastered } = scoreState(state, questions);
   const needsIdentity = !state.student.name || !state.student.untId;
   const allDone = complete === questions.length;
+  const transfer = useRef(null);
+  useEffect(() => {
+    setExportNotice("");
+    return () => transfer.current?.();
+  }, [state.code, state.choices, view]);
   const coach = useCodeCoach({ chapterId: chapter.id, question: q, result, enabled: loaded && aiEnabled && !busy && view === 'quest' });
   function toggleAi() {
     setAiEnabled(value => {
@@ -381,8 +390,41 @@ function ChapterApp({ chapter, startAtFirst, selectChapter, resetStudent }) {
     downloadBlob(
       submissionNotebook(state, questions, chapter),
       "application/x-ipynb+json",
-      `ZHUDDLE_Chapter_${chapter.number}_${chapter.title}_Submission.ipynb`,
+      notebookFilename(chapter),
     );
+  }
+  function openGithubExport() {
+    transfer.current?.();
+    try {
+      const id = crypto.randomUUID();
+      const snapshot = {
+        chapter: { number: chapter.number, title: chapter.title },
+        filename: portfolioFilename(chapter),
+        notebook: portfolioNotebook(state, questions, chapter),
+      };
+      const channel = new BroadcastChannel(id);
+      const timeout = setTimeout(() => {
+        closeTransfer();
+        setExportNotice("Could not open the export. Allow new tabs and try again.");
+      }, 30000);
+      function closeTransfer() {
+        clearTimeout(timeout);
+        channel.close();
+        transfer.current = null;
+      }
+      transfer.current = closeTransfer;
+      channel.onmessage = ({ data }) => {
+        if (data !== "ready") return;
+        channel.postMessage(snapshot);
+        closeTransfer();
+        setExportNotice("Snapshot opened in a new tab. Later edits won’t change that copy.");
+      };
+      setExportNotice("Opening the export in a new tab…");
+      window.open(`/github-export/#${id}`, "_blank", "noopener,noreferrer");
+    } catch {
+      transfer.current?.();
+      setExportNotice("GitHub export needs a secure browser with tab sharing. You can still download your notebook.");
+    }
   }
   const navigateNext = () => {
     const i = questions.findIndex((item) => item.id === q.id);
@@ -864,6 +906,15 @@ function ChapterApp({ chapter, startAtFirst, selectChapter, resetStudent }) {
                       <FileCode2 size={17} />
                       Download my notebook
                     </button>
+                    <button className="secondary-button full" onClick={openGithubExport}>
+                      <ArrowUpRight size={17} />
+                      Save notebook to GitHub Gist
+                    </button>
+                    <p className="fine-print">
+                      Review a portfolio snapshot in a new tab before uploading.
+                      Only enter a token on the /github-export/ page.
+                    </p>
+                    {exportNotice && <p role="status">{exportNotice}</p>}
                     <p className="fine-print">
                       Certificates record completion and your practice score.
                       Local results are subject to instructor review.
@@ -982,8 +1033,8 @@ function ChapterApp({ chapter, startAtFirst, selectChapter, resetStudent }) {
                 }
               />
               <p className="fine-print">
-                Stored only in this browser. Download your work before using a
-                different device or clearing browser data.
+                Your profile is saved in this browser and excluded from GitHub exports.
+                Download your work before switching devices or clearing browser data.
               </p>
               <button className="primary-button full" type="submit">
                 {state.student.name ? "Save profile" : "Let’s build something"}

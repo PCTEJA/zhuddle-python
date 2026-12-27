@@ -15,6 +15,12 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+
+[[headers]]
+  for = "/github-export/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; script-src 'self'; connect-src https://api.github.com/gists; form-action 'none'; worker-src 'none'"
 
 [[headers]]
   for = "/_astro/*"

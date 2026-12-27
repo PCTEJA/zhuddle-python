@@ -41,3 +41,23 @@ export function submissionNotebook(state,questions,chapter={id:'functions',numbe
   cells.push(md(`Adapted from Charles R. Severance, Python for Everybody: ${chapter.title}. CC BY 4.0. https://www.py4e.com/book`));
   return JSON.stringify({nbformat:4,nbformat_minor:5,metadata:{kernelspec:{display_name:'Python 3',language:'python',name:'python3'},language_info:{name:'python'},zhuddle:{chapterId:chapter.id,chapterNumber:chapter.number,score,complete,student:state.student}},cells},null,2);
 }
+export const notebookFilename = chapter => `ZHUDDLE_Chapter_${chapter.number}_${chapter.title}_Submission.ipynb`;
+export const portfolioFilename = chapter => `ZHUDDLE_Chapter_${chapter.number}_${chapter.title}_Portfolio.ipynb`;
+export function portfolioNotebook(state,questions,chapter={id:'functions',number:'04',title:'Functions',source:'https://www.py4e.com/html3/04-functions'}) {
+  const md = source=>({cell_type:'markdown',id:crypto.randomUUID(),metadata:{},source});
+  const code = source=>({cell_type:'code',id:crypto.randomUUID(),metadata:{},source,execution_count:null,outputs:[]});
+  const cells = [md(`# ZHUDDLE | Chapter ${chapter.number}: ${chapter.title} Quest\n\nMy Python practice notebook, exported from ZHUDDLE.\n\nSource: ${chapter.source}`)];
+  for(const q of questions) {
+    cells.push(md(q.prompt));
+    if (q.kind === 'code') {
+      let setup = q.setup || '';
+      for (const [name, contents] of Object.entries(q.sampleFiles || {})) {
+        setup += `\n# Practice file supplied by ZHUDDLE\nwith open(${JSON.stringify(name)}, "w") as fixture:\n    fixture.write(${JSON.stringify(contents)})\n`;
+      }
+      if (setup) cells.push(code(setup));
+    }
+    cells.push(code(q.kind==='code'?state.code[q.id]:`${q.id.toLowerCase()} = ${JSON.stringify(state.choices[q.id]||'')}`));
+  }
+  cells.push(md(`Adapted from Charles R. Severance, Python for Everybody: ${chapter.title}. CC BY 4.0. https://www.py4e.com/book`));
+  return JSON.stringify({nbformat:4,nbformat_minor:5,metadata:{kernelspec:{display_name:'Python 3',language:'python',name:'python3'},language_info:{name:'python'},zhuddle:{chapterId:chapter.id,chapterNumber:chapter.number}},cells},null,2);
+}
